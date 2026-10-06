@@ -1,0 +1,56 @@
+{
+  "build_id": "4864e84a7e15",
+  "counts": {
+    "appearance": 302,
+    "company": 4022,
+    "ieee_ma_l": 40298,
+    "ieee_ma_m": 6619,
+    "ieee_ma_s": 7214,
+    "service": 129
+  },
+  "excluded_ambiguous_ieee_prefixes": {
+    "ieee_ma_l": {
+      "0001C8000000": [
+        "CONRAD CORP.",
+        "THOMAS CONRAD CORP."
+      ],
+      "080030000000": [
+        "CERN",
+        "NETWORK RESEARCH CORPORATION",
+        "ROYAL MELBOURNE INST OF TECH"
+      ]
+    }
+  },
+  "generator": "tools/generate_registries.py",
+  "ieee_retrieved_utc_date": "2026-10-05",
+  "logical_flash_bytes": 1319367,
+  "nordic_revision": "d379cc06c9c3681bc1c1cd4d61c246a0b0f80b0e",
+  "sources": {
+    "appearance": {
+      "path": "tools/registry_sources/nordic/v1/gap_appearance.json",
+      "sha256": "01cb8448d85042fe6ec6885d3c5a36e4026baaa5dfe560a67d214e1f79f44928"
+    },
+    "company": {
+      "path": "tools/registry_sources/nordic/v1/company_ids.json",
+      "sha256": "6b2aff969cc5d1f7deb84ef45350034e26008ed65de3660e0dad929756052382"
+    },
+    "ieee_ma_l": {
+      "path": "tools/registry_sources/ieee/ma-l.csv",
+      "sha256": "4d89e27333514038f98f6148693b0e1ec0b7b3ed5c0c9b13a8701f8916122ba0"
+    },
+    "ieee_ma_m": {
+      "path": "tools/registry_sources/ieee/ma-m.csv",
+      "sha256": "48052c532d3146d97f3587c0090f8eb5d4f931d4b0a2e1222dc032d2b6df99fc"
+    },
+    "ieee_ma_s": {
+      "path": "tools/registry_sources/ieee/ma-s.csv",
+      "sha256": "81fdf2b0eadc2e0eed2f05d6efb2bf4a845fc219471a9205f3096642a3ff7465"
+    },
+    "service": {
+      "path": "tools/registry_sources/nordic/v1/service_uuids.json",
+      "sha256": "fec38d7a1d24f18a3241a4cc226949be699dccb8abe804df92017a170b041a82"
+    }
+  },
+  "strings_bytes": 808117,
+  "unique_names": 34774
+}
