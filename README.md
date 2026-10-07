@@ -118,7 +118,7 @@ Signal Atlas does not:
 
 ## UI
 
-The visual direction is **Instrument Green**: a compact field-instrument / oscilloscope-inspired interface designed specifically for the AI Passport display.
+The frozen visual direction is a **Green Phosphor Instrument UI + 3×3 Activity Mark**: a compact text-first terminal/table interface designed for the AI Passport display.
 
 Primary views:
 
@@ -128,7 +128,7 @@ Primary views:
 
 Secondary actions use a lightweight modal system.
 
-The Nearby header includes a small **Mini Radar** scan indicator. It is decorative only, runs only while scanning, and must not own radio state or trigger full-screen redraws.
+Nearby, Detail, History, and modal states share a compact header with `Signal Atlas` at upper-left and a nine-cell activity mark at upper-right. One cell advances around the perimeter, then the center, in approximately 200 ms steps. The mark is decorative and independent of radio state; the textual status line communicates scanning, pause, errors, and screen context. The green-phosphor palette uses thin rules and flat selected rows. Firmware UI contains no radar, graphs, signal bars, functional pictograms, or gradients.
 
 Controls:
 
@@ -230,8 +230,7 @@ The Simulator is used for:
 - boot flow
 - display layout
 - three-button navigation
-- Instrument Green UI
-- Mini Radar behavior
+- Frozen green-phosphor UI and 3×3 activity-mark behavior
 - mock BLE observations
 - host/application state
 - history and error states

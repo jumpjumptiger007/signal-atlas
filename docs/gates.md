@@ -222,7 +222,7 @@ Complete the product UI and production application flow without relying on BLE h
 ### Required implementation
 
 - original Signal Atlas UI
-- Instrument Green theme
+- frozen green-phosphor instrument UI
 - Nearby screen
 - shared Detail screen
 - History screen
@@ -231,7 +231,7 @@ Complete the product UI and production application flow without relying on BLE h
 - Filter modal
 - Clear History confirmation
 - About modal
-- Mini Radar
+- shared compact header and 3×3 activity mark
 - three-button navigation
 - empty state
 - backend failure state
@@ -239,15 +239,14 @@ Complete the product UI and production application flow without relying on BLE h
 - mock scanner backend
 - mock BLE observations entering the same production model pipeline
 
-### Mini Radar requirements
+### 3×3 activity-mark requirements
 
-- approximately 24 × 24 px
-- active only on Nearby while `SCANNING`
-- approximately 6–8 FPS target
-- local redraw/invalidation only
-- no framebuffer
-- no large alpha layer
-- paused outside scanning state
+- `Signal Atlas` at the upper-left and the nine-cell mark at the upper-right
+- perimeter-then-center sequence at approximately 200 ms per step
+- mark remains decorative and independent of radio/scan state
+- shared header across Nearby, Detail, History, and modal states
+- redraw only the cells that change
+- no radar, graphs, signal bars, gradients, framebuffer, or large alpha layer
 
 ### Required validation
 
@@ -256,7 +255,8 @@ Host tests:
 - UI-independent state transitions
 - modal transitions
 - selection behavior
-- radar active/paused state logic
+- activity-mark phase order and wraparound
+- activity mark does not own or mutate radio state
 
 Simulator:
 
@@ -268,7 +268,8 @@ Simulator:
 - History
 - History Detail reuse
 - Clear History confirmation
-- Mini Radar active/paused
+- persistent header and activity-mark sequence
+- actual scan/pause state remains readable in the textual status line
 - empty state
 - mock BLE records
 - list overflow
@@ -291,7 +292,7 @@ Record:
 Host tests:
 Simulator boot:
 Navigation:
-Mini Radar:
+Frozen header and activity mark:
 Mock BLE pipeline:
 Screenshots/logs if available:
 ```

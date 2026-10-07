@@ -305,11 +305,6 @@ void re_app_state_handle_button(re_app_state_t *state, re_button_t button)
     state->dirty = true;
 }
 
-bool re_app_state_radar_active(const re_app_state_t *state)
-{
-    return state != NULL && state->screen == RE_SCREEN_NEARBY && state->backend == RE_BACKEND_SCANNING;
-}
-
 bool re_app_state_has_visible_nearby(const re_app_state_t *state)
 {
     return re_app_state_nearby_visible_count(state) != 0;

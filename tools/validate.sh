@@ -82,6 +82,9 @@ run_static_checks() {
         tests/test_radio_app_state.c main/app_state.c main/model/observation.c main/model/nearby_store.c \
         -o "${test_dir}/test_radio_app_state"
     "${test_dir}/test_radio_app_state"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror \
+        tests/test_activity_mark_phase.c -o "${test_dir}/test_activity_mark_phase"
+    "${test_dir}/test_activity_mark_phase"
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
         tests/test_radio_scheduler.c main/radio/scheduler.c -o "${test_dir}/test_radio_scheduler"
     "${test_dir}/test_radio_scheduler"

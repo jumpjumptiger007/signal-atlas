@@ -42,9 +42,7 @@ int main(void)
     re_app_state_init(&s, 3);
     re_app_state_seed_history(&s);
     assert(s.screen == RE_SCREEN_NEARBY && s.history_count == 1);
-    assert(re_app_state_radar_active(&s) == false);
     re_app_state_set_backend(&s, RE_BACKEND_SCANNING);
-    assert(re_app_state_radar_active(&s));
 
     radio_observation_t a = observation(2, -60);
     re_app_state_observe(&s, &a, 10, 30);
@@ -70,9 +68,7 @@ int main(void)
 
     re_app_state_handle_button(&s, RE_BUTTON_OK_CLICK);
     assert(s.screen == RE_SCREEN_DETAIL && s.detail_source == RE_DETAIL_NEARBY);
-    assert(!re_app_state_radar_active(&s));
     re_app_state_handle_button(&s, RE_BUTTON_OK_LONG);
-    assert(s.screen == RE_SCREEN_NEARBY && re_app_state_radar_active(&s));
 
     re_app_state_handle_button(&s, RE_BUTTON_OK_LONG);
     assert(s.modal == RE_MODAL_QUICK_MENU && s.modal_selection == 0);
@@ -119,19 +115,15 @@ int main(void)
     assert(s.mode == RE_MODE_WIFI && s.backend == RE_BACKEND_UNAVAILABLE);
     assert(!re_app_state_has_visible_nearby(&s));
     assert(s.nearby.count == 2); /* Filter hides BLE; it does not fabricate/erase data. */
-    assert(!re_app_state_radar_active(&s));
 
     re_app_state_set_mode(&s, RE_MODE_BLE);
     re_app_state_set_backend(&s, RE_BACKEND_SCANNING);
-    assert(re_app_state_has_visible_nearby(&s) && re_app_state_radar_active(&s));
     re_app_state_toggle_pause(&s);
-    assert(s.backend == RE_BACKEND_IDLE && !re_app_state_radar_active(&s));
 
     re_app_state_handle_button(&s, RE_BUTTON_OK_LONG);
     press_n(&s, RE_BUTTON_DOWN, 1); /* History */
     re_app_state_handle_button(&s, RE_BUTTON_OK_CLICK);
     assert(s.screen == RE_SCREEN_HISTORY && s.history_count == 0);
-    assert(!re_app_state_radar_active(&s));
 
     re_app_state_t overflow;
     re_app_state_init(&overflow, 5);
@@ -148,9 +140,7 @@ int main(void)
     re_app_state_t empty;
     re_app_state_init(&empty, 5);
     re_app_state_set_backend(&empty, RE_BACKEND_SCANNING);
-    assert(!re_app_state_has_visible_nearby(&empty) && re_app_state_radar_active(&empty));
     re_app_state_set_backend(&empty, RE_BACKEND_FAILED);
-    assert(!re_app_state_radar_active(&empty));
 
     re_app_state_t many;
     re_app_state_init(&many, 10);
@@ -165,8 +155,27 @@ int main(void)
     int nearby_window[6];
     assert(re_app_state_nearby_window(&many, 6, nearby_window) == 6);
     bool nearby_selected_visible = false;
-    for (size_t i = 0; i < 6; ++i) nearby_selected_visible |= nearby_window[i] == many.nearby_selection;
+    for (size_t i = 0; i < 6; ++i) {
+        nearby_selected_visible |= nearby_window[i] == many.nearby_selection;
+        assert(re_app_state_nearby_visible_rank(&many, nearby_window[i]) + 1 == i + 3);
+    }
     assert(nearby_selected_visible);
+
+    re_app_state_t filtered_ranks;
+    re_app_state_init(&filtered_ranks, 10);
+    for (uint8_t i = 0; i < 8; ++i) {
+        radio_observation_t wifi_ranked = wifi_observation(i, -45);
+        radio_observation_t ble_ranked = observation(i, -55);
+        re_app_state_observe(&filtered_ranks, &wifi_ranked, 10, 30);
+        re_app_state_observe(&filtered_ranks, &ble_ranked, 10, 30);
+    }
+    re_app_state_set_mode(&filtered_ranks, RE_MODE_WIFI);
+    assert(re_app_state_nearby_visible_count(&filtered_ranks) == 8);
+    press_n(&filtered_ranks, RE_BUTTON_DOWN, 5);
+    int filtered_window[4];
+    assert(re_app_state_nearby_window(&filtered_ranks, 4, filtered_window) == 4);
+    for (size_t i = 0; i < 4; ++i)
+        assert(re_app_state_nearby_visible_rank(&filtered_ranks, filtered_window[i]) + 1 == i + 3);
 
     re_app_state_t mixed;
     re_app_state_init(&mixed, 10);
@@ -202,7 +211,10 @@ int main(void)
     int history_window[6];
     assert(re_app_state_history_window(&history, 6, history_window) == 6);
     bool history_selected_visible = false;
-    for (size_t i = 0; i < 6; ++i) history_selected_visible |= history_window[i] == history.history_selection;
+    for (size_t i = 0; i < 6; ++i) {
+        history_selected_visible |= history_window[i] == history.history_selection;
+        assert(re_app_state_history_rank(&history, history_window[i]) + 1 == i + 3);
+    }
     assert(history_selected_visible && history_window[5] == history_order[7]);
 
     re_app_state_t full_history;

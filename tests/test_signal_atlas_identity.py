@@ -26,8 +26,22 @@ class SignalAtlasIdentityTests(unittest.TestCase):
         self.assertTrue(self.read("README.md").startswith("# Signal Atlas\n"))
         self.assertIn('menu "Signal Atlas"', self.read("main/Kconfig.projbuild"))
         self.assertIn('"Signal Atlas v0.1 boot"', self.read("main/main.c"))
-        self.assertIn('"SIGNAL ATLAS"', self.read("main/ui/ui_app.c"))
+        self.assertIn('"Signal Atlas"', self.read("main/ui/ui_app.c"))
         self.assertIn('"Signal Atlas v0.1\\nOffline · read-only', self.read("main/ui/ui_app.c"))
+
+    def test_forward_ui_contract_supersedes_mini_radar(self):
+        current_docs = (
+            "README.md", "AGENTS.md", "docs/implementation-spec.md",
+            "docs/gates.md", "docs/hardware-acceptance.md",
+            "docs/codex-autopilot-goal.md",
+        )
+        for path in current_docs:
+            with self.subTest(path=path):
+                contents = self.read(path)
+                self.assertNotIn("Instrument Green + Mini Radar", contents)
+                self.assertNotIn("Mini Radar", contents)
+        report = self.read("docs/execution-report.md")
+        self.assertIn("Mini Radar", report)
 
     def test_historical_and_stable_identifiers_are_preserved(self):
         report = self.read("docs/execution-report.md")

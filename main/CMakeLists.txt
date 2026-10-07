@@ -10,7 +10,7 @@ set(radio_explorer_sources
     "radio/wifi_scanner.c"
     "ui/ui_app.c"
     "ui/detail_format.c"
-    "ui/ui_radar.c"
+    "ui/ui_activity_mark.c"
     "model/observation.c"
     "model/nearby_store.c"
     "identify/ble_ad_parser.c"

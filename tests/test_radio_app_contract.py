@@ -38,6 +38,22 @@ class RadioAppContractTests(unittest.TestCase):
         self.assertIn("radio_ble_observation_from_ad", mock)
         self.assertNotIn("nimble_port_init", app.lower() + mock.lower())
 
+    def test_frozen_visual_contract_uses_the_activity_mark(self):
+        cmake = (ROOT / "main/CMakeLists.txt").read_text()
+        app = (ROOT / "main/ui/ui_app.c").read_text()
+        mark = (ROOT / "main/ui/ui_activity_mark.c").read_text()
+        self.assertIn('"ui/ui_activity_mark.c"', cmake)
+        self.assertNotIn("ui/ui_radar.c", cmake)
+        self.assertIn('"Signal Atlas"', app)
+        self.assertIn("RE_COLOR_SELECTED", app)
+        self.assertIn("re_ui_activity_mark_create", app)
+        self.assertIn("re_ui_activity_mark_cell(s_phase)", mark)
+        self.assertIn("re_ui_activity_mark_tick, 200", app)
+        self.assertNotIn("re_app_state_radar_active", app)
+        self.assertNotIn("STRONG_RSSI_THRESHOLD", app)
+        self.assertIn('"WI-FI"', app)
+        self.assertIn('"BLE"', app)
+
 
 if __name__ == "__main__":
     unittest.main()

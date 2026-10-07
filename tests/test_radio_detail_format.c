@@ -90,6 +90,79 @@ static void test_unresolved_raw_does_not_create_empty_section(void)
     assert_order(text, "SEEN", "RAW");
 }
 
+static void test_structured_document_preserves_evidence_rows(void)
+{
+    radio_observation_t o = {0};
+    o.kind = RADIO_KIND_BLE; o.identity.kind = RADIO_KIND_BLE;
+    o.identity.address_type = RADIO_ADDRESS_PUBLIC;
+    o.identity.address[0] = 0x28; o.identity.address[1] = 0x6f;
+    o.rssi = -51; o.data.ble.has_company_id = 1; o.data.ble.company_id = 0x004c;
+    const uint8_t frame[] = {0x02,0x15,0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,
+        0x88,0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x01,0x23,0x45,0x67,0xfc};
+    memcpy(o.data.ble.manufacturer, frame, sizeof(frame));
+    o.data.ble.manufacturer_len = sizeof(frame);
+    radio_detail_document_t document;
+    const size_t count = radio_detail_document_build(&o, &o.identity, o.kind, o.rssi, 4,
+                                                      &document);
+    assert(count > 8 && count <= RADIO_DETAIL_DOCUMENT_LINE_CAPACITY);
+    assert(document.lines[0].is_heading &&
+           document.lines[0].section == RADIO_DETAIL_SECTION_OBSERVED);
+    bool resolved = false, seen = false, raw = false;
+    for (size_t i = 0; i < count; ++i) {
+        const radio_detail_line_t *line = &document.lines[i];
+        const char *text = document.text + line->offset;
+        if (line->is_heading && line->section == RADIO_DETAIL_SECTION_RESOLVED) resolved = true;
+        if (line->is_heading && line->section == RADIO_DETAIL_SECTION_SEEN) seen = true;
+        if (line->is_heading && line->section == RADIO_DETAIL_SECTION_RAW) raw = true;
+        if (line->length >= 9 && memcmp(text, "Protocol:", 9) == 0)
+            assert(line->section == RADIO_DETAIL_SECTION_OBSERVED);
+    }
+    assert(resolved && seen && raw);
+    assert(!strstr(document.text, "POSSIBLE"));
+    assert(strstr(document.text, "Company ID: 0x004C (advertising data owner)") != NULL);
+}
+
+static void test_heading_copy_is_bounded_and_reusable(void)
+{
+    radio_observation_t o = {0};
+    o.kind = RADIO_KIND_BLE; o.identity.kind = RADIO_KIND_BLE;
+    o.identity.address_type = RADIO_ADDRESS_PUBLIC;
+    o.identity.address[0] = 0x28;
+    o.data.ble.has_company_id = 1; o.data.ble.company_id = 0x004c;
+    radio_detail_document_t document;
+    const size_t count = radio_detail_document_build(&o, &o.identity, o.kind, -51, 4,
+                                                      &document);
+    char heading[16];
+    size_t headings = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const radio_detail_line_t *line = &document.lines[i];
+        if (!line->is_heading) continue;
+        memset(heading, 'x', sizeof(heading));
+        const size_t copied = radio_detail_line_copy(&document, line, heading, sizeof(heading));
+        assert(copied == line->length);
+        assert(strlen(heading) == line->length);
+        assert(strchr(heading, '\n') == NULL);
+        assert(strncmp(heading, document.text + line->offset, line->length) == 0);
+        ++headings;
+    }
+    assert(headings >= 3);
+
+    const radio_detail_line_t short_line = {.offset = 0, .length = 3};
+    memcpy(document.text, "RAW\nOBSERVED\n", 13);
+    memset(heading, 'x', sizeof(heading));
+    assert(radio_detail_line_copy(&document, &short_line, heading, sizeof(heading)) == 3);
+    assert(strcmp(heading, "RAW") == 0);
+    char truncated[4];
+    assert(radio_detail_line_copy(&document, &short_line, truncated, sizeof(truncated)) == 3);
+    assert(strcmp(truncated, "RAW") == 0);
+    char invalid[8] = "stale";
+    const radio_detail_line_t out_of_range = {
+        .offset = RADIO_DETAIL_DOCUMENT_TEXT_CAPACITY, .length = 1
+    };
+    assert(radio_detail_line_copy(&document, &out_of_range, invalid, sizeof(invalid)) == 0);
+    assert(strcmp(invalid, "") == 0);
+}
+
 int main(void)
 {
     assert(radio_registry_build_id() != NULL);
@@ -98,6 +171,8 @@ int main(void)
     test_raw_appearance_is_observed();
     test_history_without_live_observation();
     test_unresolved_raw_does_not_create_empty_section();
+    test_structured_document_preserves_evidence_rows();
+    test_heading_copy_is_bounded_and_reusable();
     puts("Signal Atlas detail formatter tests: PASS");
     return 0;
 }

@@ -588,7 +588,7 @@ BLE/Wi-Fi callbacks should only do bounded work and forward events.
 
 Visual direction:
 
-**Instrument Green + Mini Radar**
+**Green Phosphor Instrument UI + 3×3 Activity Mark**
 
 ### 12.1 Primary screens
 
@@ -604,22 +604,25 @@ Secondary actions are modal overlays.
 
 ### 12.2 Nearby
 
-Header:
+Persistent header and status line:
 
 ```text
-SIGNAL ATLAS          [radar]
-ALL · SCANNING            27
+Signal Atlas                 [3×3 mark]
+NEARBY · N SIGNALS    ALL · SCANNING
 ```
 
 List row:
 
 ```text
-B  AirPods Pro          -48
-W  FRITZ!Box            -55
-B  Apple            NEW -61
+01  Observed signal name     -48
+    BLE · NEW
+02  Network name             -55
+    WI-FI · SEEN
 ```
 
-Do not permanently display `SEEN` on every row.
+Rows remain text-first and support both Wi-Fi and BLE records. A truthful
+local-history cue such as `NEW` or `SEEN` is permitted. RSSI is numeric text;
+do not draw signal bars or graphs.
 
 ### 12.3 Detail
 
@@ -669,41 +672,40 @@ Nearby Long OK opens Quick Menu.
 
 No double-click.
 
-### 12.7 Mini Radar
+### 12.7 Frozen header and activity mark
 
-Target:
+The compact header is shared by Nearby, Detail, History, and modal states. The
+`Signal Atlas` title belongs at upper-left and the mark at upper-right. A
+textual line below them communicates actual mode, scan state, errors, counts,
+or local-history context. Do not add a `MODE` label/chip or decorative divider.
 
-```text
-~24 × 24 px
-~6–8 FPS
-```
-
-Implementation:
-
-- small circle
-- simple crosshair
-- rotating line
-- <=2 blips
-- local invalidation only
-
-Active only when:
+The mark contains nine small square cells. One cell is highlighted at a time
+in this order, then the sequence repeats:
 
 ```text
-screen == Nearby
-scan_state == SCANNING
+top-left → top-center → top-right → middle-right → bottom-right
+→ bottom-center → bottom-left → middle-left → center → repeat
 ```
 
-Stop/freeze otherwise.
+Use a stepped cadence of approximately 200 ms per cell (about one loop in
+1.8 seconds). Keep the animation decorative and independent of radio state;
+the textual line communicates scanning and pause state. Update only cells
+whose colors change. Do not add a framebuffer, large alpha layer,
+glow/shader effect, or expensive compositing.
 
-No framebuffer, no large alpha layer.
+Use a near-black green-tinted background, restrained phosphor-green text,
+muted secondary text, and thin structural rules. The selected row uses one
+flat medium-green fill with dark foreground text. Keep Nearby, Detail, History,
+and Quick Menu text-first and table-oriented. Do not draw radar, signal bars,
+decorative graphs, functional pictograms, or gradients. Browser-only glow and
+scanline effects are not part of firmware UI.
 
-Fallback:
-
-```text
-Scan Pulse
-```
-
-only if measured performance requires it.
+Nearby may show truthful total, Wi-Fi, and BLE counts derived from the current
+visible observations. History summaries use only counts derived from stored
+identities; do not fabricate dates. Detail retains the OBSERVED /
+RESOLVED / POSSIBLE / SEEN / RAW evidence document. Quick Menu retains its
+numbered actions, current values, and the existing Filter, History,
+Pause/Resume, Clear History, and About actions.
 
 ---
 
@@ -863,14 +865,14 @@ The Simulator should validate:
 | Area | Required |
 | --- | --- |
 | Boot | yes |
-| Instrument Green UI | yes |
+| Frozen phosphor UI | yes |
 | Three-button navigation | yes |
 | Nearby list | yes |
 | Selection freeze | yes |
 | Detail scrolling | yes |
 | History | yes |
 | Modal system | yes |
-| Mini Radar active/paused states | yes |
+| 3×3 activity-mark sequence and shared header | yes |
 | Empty state | yes |
 | Error state | yes |
 | Overflow behavior | yes |
@@ -1006,7 +1008,8 @@ If measured RAM or rendering performance is insufficient, degrade in this order:
 2. reduce raw BLE preview bytes
 3. right-size task stacks and queues using measurements
 4. use more aggressive full radio-lifecycle alternation in ALL
-5. replace Mini Radar with approved Scan Pulse
+5. simplify decorative effects while preserving the approved header, flat
+   selection, and text-first hierarchy
 
 Do not first remove correct registry support.
 

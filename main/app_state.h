@@ -54,7 +54,6 @@ void re_app_state_restore_history(re_app_state_t *state,
                                   uint32_t generation);
 void re_app_state_clear_history(re_app_state_t *state);
 void re_app_state_handle_button(re_app_state_t *state, re_button_t button);
-bool re_app_state_radar_active(const re_app_state_t *state);
 bool re_app_state_has_visible_nearby(const re_app_state_t *state);
 bool re_app_state_is_new(const re_app_state_t *state, const radio_identity_t *identity);
 size_t re_app_state_nearby_visible_count(const re_app_state_t *state);

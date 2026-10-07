@@ -69,8 +69,7 @@ Execute the supplied `AGENTS.md` and `docs/implementation-spec.md` without reope
 - passive BLE advertisement exploration
 - `OBSERVED / RESOLVED / POSSIBLE`
 - exact identity semantics
-- Instrument Green
-- Mini Radar
+- Green Phosphor Instrument UI + 3×3 Activity Mark (Frozen Final)
 - Nearby / Detail / History
 - lightweight modal system
 - bounded storage

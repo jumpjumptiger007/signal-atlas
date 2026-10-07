@@ -5,6 +5,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct { char *dst; size_t cap; size_t used; } writer_t;
 
@@ -155,4 +156,63 @@ size_t radio_detail_format(const radio_observation_t *observation,
     }
     append(&w, "\nSEEN\nThis session · %lu observations\n", (unsigned long)observations);
     return w.used;
+}
+
+static radio_detail_section_t section_for_heading(const char *line, size_t length)
+{
+#define HEADING(name, value) if (length == sizeof(name) - 1 && memcmp(line, name, sizeof(name) - 1) == 0) return value
+    HEADING("OBSERVED", RADIO_DETAIL_SECTION_OBSERVED);
+    HEADING("RESOLVED", RADIO_DETAIL_SECTION_RESOLVED);
+    HEADING("POSSIBLE", RADIO_DETAIL_SECTION_POSSIBLE);
+    HEADING("SEEN", RADIO_DETAIL_SECTION_SEEN);
+    HEADING("RAW", RADIO_DETAIL_SECTION_RAW);
+#undef HEADING
+    return RADIO_DETAIL_SECTION_NONE;
+}
+
+size_t radio_detail_document_build(const radio_observation_t *observation,
+                                   const radio_identity_t *identity, uint8_t kind,
+                                   int8_t last_rssi, uint32_t observations,
+                                   radio_detail_document_t *document)
+{
+    if (document == NULL) return 0;
+    document->line_count = 0;
+    const size_t used = radio_detail_format(observation, identity, kind, last_rssi,
+                                            observations, document->text,
+                                            sizeof(document->text));
+    radio_detail_section_t section = RADIO_DETAIL_SECTION_NONE;
+    size_t start = 0;
+    while (start < used && document->line_count < RADIO_DETAIL_DOCUMENT_LINE_CAPACITY) {
+        size_t end = start;
+        while (end < used && document->text[end] != '\n') ++end;
+        if (end > start) {
+            radio_detail_line_t *line = &document->lines[document->line_count++];
+            line->offset = (uint16_t)start;
+            line->length = (uint16_t)(end - start);
+            line->is_heading = 0;
+            const radio_detail_section_t heading = section_for_heading(document->text + start, end - start);
+            if (heading != RADIO_DETAIL_SECTION_NONE) {
+                section = heading;
+                line->is_heading = 1;
+            }
+            line->section = section;
+        }
+        start = end < used ? end + 1 : used;
+    }
+    return document->line_count;
+}
+
+size_t radio_detail_line_copy(const radio_detail_document_t *document,
+                              const radio_detail_line_t *line,
+                              char *dst, size_t capacity)
+{
+    if (dst == NULL || capacity == 0) return 0;
+    dst[0] = '\0';
+    if (document == NULL || line == NULL || line->offset > sizeof(document->text) ||
+        line->length > sizeof(document->text) - line->offset) return 0;
+    size_t copied = line->length;
+    if (copied >= capacity) copied = capacity - 1;
+    if (copied != 0) memcpy(dst, document->text + line->offset, copied);
+    dst[copied] = '\0';
+    return copied;
 }

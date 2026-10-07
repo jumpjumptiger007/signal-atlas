@@ -37,7 +37,8 @@ Verify:
 - 240 × 320 layout
 - no clipping
 - no corruption
-- Instrument Green contrast is readable
+- Frozen green-phosphor text hierarchy is readable
+- selected rows use a flat medium-green fill and dark foreground
 - UP works
 - DOWN works
 - OK works
@@ -46,14 +47,14 @@ Verify:
 - Detail scrolling works
 - History navigation works
 
-Mini Radar:
+Frozen header and activity mark:
 
-- visible only on Nearby
-- runs only while scanning
-- stops/freeze on Pause
-- stops outside Nearby
-- does not cause visible UI starvation
-- does not create obvious tearing/flicker
+- `Signal Atlas` stays at upper-left and the 3×3 mark at upper-right on Nearby,
+  Detail, History, and modal states
+- perimeter-then-center sequence advances in approximately 200 ms steps
+- mark remains decorative during scanning, pause, and backend errors
+- textual status correctly communicates the actual radio state
+- no clipping, visible UI starvation, tearing, or flicker
 
 ---
 
@@ -133,7 +134,7 @@ Verify:
 
 - scan activity pauses
 - Nearby data remains visible
-- Mini Radar stops
+- activity mark continues as decoration; textual status shows PAUSED
 - resume works
 
 ---

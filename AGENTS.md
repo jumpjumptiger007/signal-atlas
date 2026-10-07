@@ -318,9 +318,9 @@ Permitted reuse:
 - input patterns
 - lifecycle/concurrency patterns
 
-The final product UI is:
+The final product UI is the approved Frozen Final:
 
-**Instrument Green + Mini Radar**
+**Green Phosphor Instrument UI + 3×3 Activity Mark**
 
 Primary views:
 
@@ -329,6 +329,22 @@ Primary views:
 3. History
 
 Secondary UI uses one lightweight modal/overlay system.
+
+The persistent compact header places `Signal Atlas` at upper-left and a 3×3
+square activity mark at upper-right. A textual status line below it carries
+truthful mode, scan, error, and screen context. The mark is decorative only;
+it does not own or drive radio state and animates independently from scan
+state. Use nine tiny square cells with one highlighted cell moving around the
+perimeter, then the center, at approximately 200 ms per step (about one 1.8 s
+loop). Update only changed cells. Do not add a framebuffer, large alpha layer,
+expensive compositing, or radio callback dependency.
+
+Use a near-black green-tinted background, controlled green phosphor text,
+muted secondary text, thin structural rules, and a flat medium-green selected
+row with dark foreground text. Keep the same visual shell across Nearby,
+Detail, History, and modal states. Prefer compact text and table alignment.
+Do not add a radar, signal bars, decorative graphs, functional pictograms,
+gradients, or a MODE chip/separator.
 
 Controls:
 
@@ -340,20 +356,16 @@ Controls:
 
 Do not add double-click or unrelated long-press interactions without explicit product need.
 
-### Mini Radar constraints
+### Activity mark constraints
 
-- approximately 24 × 24 px
-- visible only on Nearby
-- active only in `SCANNING`
-- target roughly 6–8 FPS
-- redraw only its local region
-- no dedicated bitmap framebuffer
-- no expensive alpha/compositing effects
-- pause/freeze when scanning is paused
-- stop on Detail and History
-- Scan Pulse is the only approved visual fallback if measured performance requires degradation
-
-The radar is visual feedback only. It must not own or drive radio state.
+- nine tiny square cells in the upper-right header
+- sequence: top-left, top-center, top-right, middle-right, bottom-right,
+  bottom-center, bottom-left, middle-left, center, repeat
+- approximately 200 ms per step
+- visible on Nearby, Detail, History, and modal states
+- decorative animation remains independent from scanning and pause state
+- update only changed cells; no bitmap framebuffer or expensive compositing
+- no scan pulse or radar fallback
 
 ## 6. Evidence integrity
 
@@ -639,7 +651,7 @@ Simulator can validate:
 - startup
 - display/UI
 - buttons/navigation
-- Mini Radar
+- 3×3 Activity Mark and shared header
 - mock BLE data
 - state machines
 - history
@@ -718,7 +730,8 @@ If measured memory or rendering performance is insufficient, use this order:
 2. reduce raw BLE preview bytes
 3. right-size queues/task stacks from measured high-water marks
 4. make ALL mode more aggressively alternate complete radio lifecycles
-5. replace Mini Radar with the approved Scan Pulse fallback
+5. simplify or remove decorative effects while preserving the frozen header,
+   flat selection, and text-first hierarchy
 
 Do not degrade registry correctness first.
 
