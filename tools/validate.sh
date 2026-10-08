@@ -102,6 +102,10 @@ run_static_checks() {
         main/identify/protocol_decoder.c main/identify/registry.c main/identify/registry_data.c main/identify/registry_data_ieee_empty.c \
         -o "${test_dir}/test_radio_detail_format"
     "${test_dir}/test_radio_detail_format"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
+        tests/test_radio_detail_layout.c main/ui/detail_layout.c \
+        -o "${test_dir}/test_radio_detail_layout"
+    "${test_dir}/test_radio_detail_layout"
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain -Imain/model -Imain/identify \
         tests/test_mock_scanner.c main/radio/radio.c main/radio/mock_scanner.c \
         main/model/observation.c main/identify/ble_ad_parser.c main/identify/protocol_decoder.c \

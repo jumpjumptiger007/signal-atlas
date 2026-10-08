@@ -3,6 +3,7 @@
 #include "ui_activity_mark.h"
 #include "ui_theme.h"
 #include "detail_format.h"
+#include "detail_layout.h"
 #include "../identify/registry.h"
 #include "../model/observation.h"
 
@@ -15,7 +16,7 @@ enum { DETAIL_SECTION_COUNT = 5 };
 static lv_obj_t *s_screen;
 static lv_obj_t *s_status_left;
 static lv_obj_t *s_status_right;
-static lv_obj_t *s_footer;
+static lv_obj_t *s_footer[3];
 static lv_obj_t *s_summary_found;
 static lv_obj_t *s_summary_wifi;
 static lv_obj_t *s_summary_ble;
@@ -33,7 +34,8 @@ static lv_obj_t *s_detail_headings[DETAIL_SECTION_COUNT];
 static lv_obj_t *s_detail_bodies[DETAIL_SECTION_COUNT];
 static lv_obj_t *s_detail_rules[DETAIL_SECTION_COUNT - 1];
 static radio_detail_document_t s_detail_document;
-static char s_detail_line_text[RADIO_DETAIL_DOCUMENT_TEXT_CAPACITY];
+/* Formatter text plus at most 40 padding bytes for each bounded document line. */
+static char s_detail_line_text[4096];
 static lv_obj_t *s_modal;
 static lv_obj_t *s_modal_rows[5];
 static lv_obj_t *s_modal_number[5];
@@ -44,6 +46,22 @@ static lv_obj_t *s_modal_about;
 static re_screen_t s_built_screen = (re_screen_t)-1;
 static re_modal_t s_built_modal = (re_modal_t)-1;
 static int s_battery_soc = -1;
+
+static void footer_set(const char *left, const char *center, const char *right)
+{
+    const char *const text[3] = { left, center, right };
+    for (size_t i = 0; i < 3; ++i) {
+        lv_label_set_text(s_footer[i], text[i]);
+        lv_obj_set_y(s_footer[i], strchr(text[i], '\n') != NULL ? 296 : 301);
+    }
+}
+
+static void update_detail_more(void);
+
+static unsigned detail_glyph_width(uint32_t letter, uint32_t next)
+{
+    return lv_font_get_glyph_width(&lv_font_montserrat_10, letter, next);
+}
 
 static lv_color_t color(uint32_t rgb) { return lv_color_hex(rgb); }
 
@@ -205,9 +223,13 @@ static void build_shell(re_app_state_t *state)
     lv_obj_set_pos(s_status_right, 145, 38);
     lv_obj_set_style_text_align(s_status_right, LV_TEXT_ALIGN_RIGHT, 0);
 
-    s_footer = label_create(s_screen, "", RE_COLOR_MUTED, &lv_font_montserrat_10, 228);
-    lv_obj_set_pos(s_footer, 6, 301);
-    lv_obj_set_style_text_align(s_footer, LV_TEXT_ALIGN_CENTER, 0);
+    static const lv_coord_t footer_x[3] = { 6, 82, 158 };
+    for (size_t i = 0; i < 3; ++i) {
+        s_footer[i] = label_create(s_screen, "", RE_COLOR_MUTED,
+                                   &lv_font_montserrat_10, 76);
+        lv_obj_set_pos(s_footer[i], footer_x[i], 301);
+        lv_obj_set_style_text_align(s_footer[i], LV_TEXT_ALIGN_CENTER, 0);
+    }
     (void)state;
 }
 
@@ -272,7 +294,8 @@ static void build_primary(re_app_state_t *state)
      * trees alive at once can exhaust LVGL's bounded 24 KiB heap on Detail. */
     lv_screen_load(s_screen);
     if (old_screen != NULL) lv_obj_delete(old_screen);
-    s_status_left = s_status_right = s_footer = s_detail = NULL;
+    s_status_left = s_status_right = s_detail = NULL;
+    memset(s_footer, 0, sizeof(s_footer));
     s_detail_name = s_detail_meta = s_detail_seen = s_detail_content = NULL;
     s_summary_found = s_summary_wifi = s_summary_ble = NULL;
     memset(s_rows, 0, sizeof(s_rows));
@@ -606,19 +629,31 @@ static void update_status(re_app_state_t *state)
 static void update_footer(re_app_state_t *state)
 {
     if (state->modal == RE_MODAL_QUICK_MENU)
-        lv_label_set_text(s_footer, "UP/DOWN MOVE     OK SELECT     HOLD CLOSE");
+        footer_set("UP/DOWN\nMOVE", "OK\nSELECT", "HOLD\nCLOSE");
     else if (state->modal == RE_MODAL_FILTER)
-        lv_label_set_text(s_footer, "UP/DOWN MOVE     OK APPLY     HOLD BACK");
+        footer_set("UP/DOWN\nMOVE", "OK\nAPPLY", "HOLD\nBACK");
     else if (state->modal == RE_MODAL_CLEAR_HISTORY)
-        lv_label_set_text(s_footer, "UP/DOWN MOVE     OK CONFIRM     HOLD BACK");
+        footer_set("UP/DOWN\nMOVE", "OK\nCONFIRM", "HOLD\nBACK");
     else if (state->modal == RE_MODAL_ABOUT)
-        lv_label_set_text(s_footer, "OK     HOLD CLOSE");
+        footer_set("", "", "HOLD\nCLOSE");
     else if (state->screen == RE_SCREEN_NEARBY)
-        lv_label_set_text(s_footer, "UP/DOWN PREV/NEXT     OK OPEN     HOLD MENU");
+        footer_set("UP/DOWN\nMOVE", "OK\nOPEN", "HOLD\nMENU");
     else if (state->screen == RE_SCREEN_HISTORY)
-        lv_label_set_text(s_footer, "UP/DOWN PREV/NEXT     OK OPEN     HOLD BACK");
+        footer_set("UP/DOWN\nMOVE", "OK\nOPEN", "HOLD\nBACK");
     else
-        lv_label_set_text(s_footer, "UP/DOWN SCROLL     HOLD BACK");
+        footer_set("UP/DOWN\nSCROLL", "", "HOLD\nBACK");
+    update_detail_more();
+}
+
+static void update_detail_more(void)
+{
+    if (s_detail_content == NULL || s_footer[1] == NULL ||
+        s_built_screen != RE_SCREEN_DETAIL || s_built_modal != RE_MODAL_NONE) return;
+    const bool more = s_built_screen == RE_SCREEN_DETAIL &&
+                      s_built_modal == RE_MODAL_NONE &&
+                      lv_obj_get_scroll_bottom(s_detail_content) > 0;
+    if (more) lv_label_set_text(s_footer[1], "MORE");
+    else lv_label_set_text(s_footer[1], "");
 }
 
 void re_ui_init(re_app_state_t *state)
@@ -716,8 +751,23 @@ static void refresh_detail(re_app_state_t *state)
             size_t length = line->length;
             if (length > sizeof(s_detail_line_text) - used - 1)
                 length = sizeof(s_detail_line_text) - used - 1;
-            memcpy(s_detail_line_text + used, s_detail_document.text + line->offset, length);
-            used += length;
+            const char *text = s_detail_document.text + line->offset;
+            size_t field_length = 0, value_offset = 0;
+            size_t value_column = 14;
+            if (radio_detail_layout_field(text, length, &field_length, &value_offset)) {
+                unsigned field_width = 0;
+                for (size_t c = 0; c < field_length; ++c)
+                    field_width += lv_font_get_glyph_width(&lv_font_montserrat_10,
+                        (unsigned char)text[c], c + 1 < field_length ? (unsigned char)text[c + 1] : ' ');
+                const unsigned space_width = lv_font_get_glyph_width(&lv_font_montserrat_10, ' ', ' ');
+                /* ASCII formatter-owned labels; align values to ~104 px using
+                 * the configured font rather than character-count padding. */
+                const unsigned padding = field_width < 104 && space_width != 0 ?
+                    (104 - field_width + space_width - 1) / space_width : 1;
+                value_column = field_length + padding;
+            }
+            used += radio_detail_layout_line_width(text, length, s_detail_line_text + used,
+                    sizeof(s_detail_line_text) - used, value_column, 218, detail_glyph_width);
         }
         if (!section_present[section]) continue;
         s_detail_line_text[used] = '\0';
@@ -745,6 +795,7 @@ static void refresh_detail(re_app_state_t *state)
         }
     }
     lv_obj_update_layout(s_detail_content);
+    update_detail_more();
 }
 
 void re_ui_render(re_app_state_t *state, int battery_soc)
@@ -763,5 +814,8 @@ void re_ui_render(re_app_state_t *state, int battery_soc)
 void re_ui_scroll_detail(int direction)
 {
     if (s_detail == NULL || direction == 0) return;
-    lv_obj_scroll_by(s_detail, 0, direction < 0 ? -32 : 32, LV_ANIM_OFF);
+    /* LVGL displacement moves the content: DOWN needs a negative Y delta.
+     * Bounded scrolling avoids elastic blank space at either endpoint. */
+    lv_obj_scroll_by_bounded(s_detail, 0, direction < 0 ? 32 : -32, LV_ANIM_OFF);
+    update_detail_more();
 }
